@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DOPPEL — Face Similarity Service</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    :root { --sidebar: 250px; }
+    body { background: #080c18; min-height: 100vh; color: #e2e8f0; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+
+    .sidebar {
+      width: var(--sidebar); position: fixed; top: 0; left: 0;
+      height: 100vh; z-index: 100; overflow-y: auto;
+      background: linear-gradient(180deg, #0d1120 0%, #080c18 100%);
+      border-right: 1px solid rgba(255,255,255,0.04);
+    }
+    .sidebar .brand { padding: 1.5rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .sidebar .brand h5 { font-weight: 700; letter-spacing: -0.5px; }
+    .sidebar .brand small { color: #475569; font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; }
+    .sidebar .nav-link {
+      color: #64748b; border-radius: 8px; padding: 9px 14px; margin: 1px 8px;
+      font-size: .875rem; font-weight: 500; transition: all .12s;
+    }
+    .sidebar .nav-link:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+    .sidebar .nav-link.active {
+      color: #fff; background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      box-shadow: 0 4px 16px rgba(37,99,235,.25);
+    }
+    .sidebar .nav-link i { margin-right: 10px; width: 18px; text-align: center; }
+    .sidebar-divider { border: none; border-top: 1px solid rgba(255,255,255,0.04); margin: 8px 16px; }
+
+    .main { margin-left: var(--sidebar); padding: 2rem; }
+    .page { display: none; animation: fadeIn .2s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card { background: #0f1422; border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; }
+    .card-header {
+      background: transparent; border-bottom: 1px solid rgba(255,255,255,0.05);
+      padding: .9rem 1.25rem; font-weight: 600; font-size: .9rem;
+    }
+
+    .drop-zone {
+      border: 2px dashed rgba(255,255,255,0.1); border-radius: 12px;
+      padding: 1.75rem; text-align: center; cursor: pointer;
+      transition: all .2s; background: rgba(255,255,255,0.015);
+      position: relative;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: #3b82f6; background: rgba(59,130,246,0.05); }
+    .drop-zone.has-image { border-color: #22c55e; background: rgba(34,197,94,0.03); }
+    .drop-zone .preview { max-height: 140px; border-radius: 8px; margin-top: 6px; }
+    .drop-zone .clear-btn {
+      position: absolute; top: 6px; right: 6px; width: 24px; height: 24px;
+      background: rgba(0,0,0,.5); border: none; border-radius: 50%;
+      color: #fff; cursor: pointer; display: none; align-items: center; justify-content: center;
+      font-size: .7rem;
+    }
+    .drop-zone.has-image .clear-btn { display: flex; }
+
+    .result-box {
+      background: #080c18; border-radius: 8px; padding: 1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code',monospace;
+      font-size: .8125rem; white-space: pre-wrap; max-height: 360px; overflow-y: auto;
+      position: relative;
+    }
+    .result-box .key { color: #60a5fa; }
+    .result-box .str { color: #34d399; }
+    .result-box .num { color: #f472b6; }
+    .result-box .bool { color: #fbbf24; }
+    .result-box .null { color: #64748b; }
+    .copy-btn {
+      position: absolute; top: 6px; right: 6px; background: rgba(255,255,255,0.06);
+      border: none; border-radius: 4px; color: #64748b; padding: 2px 8px;
+      font-size: .7rem; cursor: pointer; opacity: 0; transition: opacity .15s;
+    }
+    .result-box:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: rgba(255,255,255,0.1); color: #e2e8f0; }
+
+    .spinner-overlay {
+      position: absolute; inset: 0; background: rgba(8,12,24,.7);
+      display: none; align-items: center; justify-content: center; border-radius: 12px;
+      z-index: 10; backdrop-filter: blur(2px);
+    }
+    .card { position: relative; }
+    .card.loading .spinner-overlay { display: flex; }
+
+    .gauge-wrap { position: relative; width: 150px; height: 75px; overflow: hidden; margin: 0 auto; }
+    .gauge-fill {
+      position: absolute; top: 0; left: 0; width: 150px; height: 150px; border-radius: 50%;
+      background: conic-gradient(var(--gauge-c) 0deg, #1e293b 0deg);
+      mask: radial-gradient(circle at 50% 100%, transparent 52px, #000 53px);
+      -webkit-mask: radial-gradient(circle at 50% 100%, transparent 52px, #000 53px);
+      transition: background .5s ease;
+    }
+    .gauge-label { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); font-size: 1.2rem; font-weight: 700; }
+
+    .bar { height: 6px; border-radius: 3px; background: #1e293b; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; transition: width .4s ease; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+    .stat-card { padding: 1.25rem; text-align: center; }
+    .stat-card h2 { font-size: 2rem; font-weight: 700; margin-bottom: .25rem; }
+    .stat-card small { color: #64748b; font-size: .75rem; text-transform: uppercase; letter-spacing: .5px; }
+
+    .candidate-row { padding: .75rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .candidate-row:last-child { border-bottom: none; }
+
+    .toast-container { z-index: 9999; }
+    .text-xs { font-size: .7rem; }
+
+    @media (max-width: 768px) {
+      .sidebar { width: 100%; height: auto; position: relative; }
+      .main { margin-left: 0; padding: 1rem; }
+      .sidebar .nav-link { display: inline-block; margin: 2px 4px; }
+      .sidebar nav { display: flex; flex-wrap: wrap; padding: 8px; }
+      .sidebar-divider { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="brand">
+    <h5 class="mb-0"><i class="bi bi-shield-shaded text-primary me-2"></i>DOPPEL</h5>
+    <small>Face similarity service</small>
+  </div>
+  <nav class="nav flex-column mt-2">
+    <a class="nav-link active" data-p="dashboard" href="#"><i class="bi bi-grid"></i>Dashboard</a>
+    <a class="nav-link" data-p="verify" href="#"><i class="bi bi-people"></i>Verify 1:1</a>
+    <a class="nav-link" data-p="identify" href="#"><i class="bi bi-search"></i>Identify 1:N</a>
+    <a class="nav-link" data-p="enroll" href="#"><i class="bi bi-person-plus"></i>Enroll</a>
+    <hr class="sidebar-divider">
+    <a class="nav-link" data-p="embed" href="#"><i class="bi bi-card-image"></i>Quality Check</a>
+    <a class="nav-link" data-p="identities" href="#"><i class="bi bi-list-ul"></i>Identities</a>
+    <a class="nav-link" data-p="health" href="#"><i class="bi bi-heart-pulse"></i>Health</a>
+  </nav>
+</div>
+
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="p-dashboard">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h4 class="mb-1">Dashboard</h4>
+        <p class="text-secondary mb-0 small">System overview</p>
+      </div>
+      <span class="badge bg-success" id="status-badge">Online</span>
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3"><div class="card stat-card"><h2 id="s-id">-</h2><small>Identities</small></div></div>
+      <div class="col-6 col-md-3"><div class="card stat-card"><h2 id="s-faces">-</h2><small>Faces</small></div></div>
+      <div class="col-6 col-md-3"><div class="card stat-card"><h2 id="s-model">-</h2><small>Model</small></div></div>
+      <div class="col-6 col-md-3"><div class="card stat-card"><h2 id="s-cal">-</h2><small>Calibrated</small></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header">Quick Actions</div>
+      <div class="row g-2 p-3">
+        <div class="col-6 col-md"><button class="btn btn-outline-primary w-100 py-3" onclick="nav('verify')"><i class="bi bi-people d-block fs-4 mb-1"></i><small>Verify</small></button></div>
+        <div class="col-6 col-md"><button class="btn btn-outline-info w-100 py-3" onclick="nav('identify')"><i class="bi bi-search d-block fs-4 mb-1"></i><small>Identify</small></button></div>
+        <div class="col-6 col-md"><button class="btn btn-outline-success w-100 py-3" onclick="nav('enroll')"><i class="bi bi-person-plus d-block fs-4 mb-1"></i><small>Enroll</small></button></div>
+        <div class="col-6 col-md"><button class="btn btn-outline-warning w-100 py-3" onclick="nav('identities')"><i class="bi bi-list-ul d-block fs-4 mb-1"></i><small>Identities</small></button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERIFY -->
+  <div class="page" id="p-verify">
+    <h4 class="mb-4"><i class="bi bi-people text-primary me-2"></i>Verify 1:1</h4>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card" id="card-verify-a">
+          <div class="card-header">Image A</div>
+          <div class="card-body">
+            <div class="drop-zone" id="dz-va" onclick="document.getElementById('fv-a').click()">
+              <i class="bi bi-cloud-upload fs-3 text-secondary"></i>
+              <p class="mb-0 mt-1 small text-secondary">Click or drag</p>
+              <img class="preview d-none" id="pv-a">
+              <button class="clear-btn" onclick="event.stopPropagation();clearImg('fv-a','pv-a','dz-va')">&times;</button>
+            </div>
+            <input type="file" accept="image/*" class="d-none" id="fv-a" onchange="preview(this,'pv-a','dz-va')">
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card" id="card-verify-b">
+          <div class="card-header">Image B</div>
+          <div class="card-body">
+            <div class="drop-zone" id="dz-vb" onclick="document.getElementById('fv-b').click()">
+              <i class="bi bi-cloud-upload fs-3 text-secondary"></i>
+              <p class="mb-0 mt-1 small text-secondary">Click or drag</p>
+              <img class="preview d-none" id="pv-b">
+              <button class="clear-btn" onclick="event.stopPropagation();clearImg('fv-b','pv-b','dz-vb')">&times;</button>
+            </div>
+            <input type="file" accept="image/*" class="d-none" id="fv-b" onchange="preview(this,'pv-b','dz-vb')">
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary mt-3 px-4" onclick="exec('verify')" id="btn-verify"><i class="bi bi-arrow-right-circle me-1"></i>Verify</button>
+
+    <div class="row g-3 mt-2" id="viz-verify" style="display:none">
+      <div class="col-md-4">
+        <div class="card text-center h-100">
+          <div class="card-header py-2 small">Match Score</div>
+          <div class="card-body">
+            <div class="gauge-wrap"><div class="gauge-fill" id="g-v"></div><div class="gauge-label" id="gl-v">0.00</div></div>
+            <div class="mt-3"><span class="badge fs-6 px-3 py-2" id="badge-v">WAITING</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-header py-2 small">Probability</div>
+          <div class="card-body d-flex flex-column justify-content-center">
+            <div class="d-flex justify-content-between mb-1"><small class="text-secondary">Confidence</small><small class="fw-bold" id="vp-text">0%</small></div>
+            <div class="bar"><div class="bar-fill" id="vp-bar" style="width:0%"></div></div>
+            <div class="d-flex justify-content-between mt-2"><small class="text-secondary">Threshold</small><small id="vt-text">0.45</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-header py-2 small">Quality</div>
+          <div class="card-body d-flex flex-column justify-content-center">
+            <div class="d-flex justify-content-between mb-1"><small><span class="dot bg-info"></span>A</small><small class="fw-bold" id="vqa">-</small></div>
+            <div class="bar mb-2"><div class="bar-fill bg-info" id="vqa-bar" style="width:0%"></div></div>
+            <div class="d-flex justify-content-between mb-1"><small><span class="dot bg-primary"></span>B</small><small class="fw-bold" id="vqb">-</small></div>
+            <div class="bar"><div class="bar-fill bg-primary" id="vqb-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header">Response</div>
+      <div class="card-body"><pre class="result-box mb-0" id="r-verify"><span class="text-secondary">Result will appear here</span></pre></div>
+    </div>
+  </div>
+
+  <!-- IDENTIFY -->
+  <div class="page" id="p-identify">
+    <h4 class="mb-4"><i class="bi bi-search text-info me-2"></i>Identify 1:N</h4>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">Query Image</div>
+          <div class="card-body">
+            <div class="drop-zone" id="dz-id" onclick="document.getElementById('fi').click()">
+              <i class="bi bi-cloud-upload fs-3 text-secondary"></i>
+              <p class="mb-0 mt-1 small text-secondary">Click or drag</p>
+              <img class="preview d-none" id="pv-id">
+              <button class="clear-btn" onclick="event.stopPropagation();clearImg('fi','pv-id','dz-id')">&times;</button>
+            </div>
+            <input type="file" accept="image/*" class="d-none" id="fi" onchange="preview(this,'pv-id','dz-id')">
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">Options</div>
+          <div class="card-body">
+            <label class="small text-secondary">Top K</label>
+            <input type="number" class="form-control form-control-sm bg-dark text-white border-secondary mb-2" id="id-topk" value="5" min="1" max="50">
+            <label class="small text-secondary">Gallery</label>
+            <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary" id="id-gal" value="default">
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-info mt-3 px-4" onclick="exec('identify')" id="btn-identify"><i class="bi bi-search me-1"></i>Identify</button>
+
+    <div id="viz-identify" style="display:none">
+      <div class="card mt-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Decision</span>
+          <span class="badge fs-6 px-3 py-2" id="badge-id">-</span>
+        </div>
+        <div class="card-body" id="id-candidates"></div>
+      </div>
+      <div class="row g-3 mt-2">
+        <div class="col-md-6">
+          <div class="card"><div class="card-header py-2 small">Query Quality</div><div class="card-body"><h3 class="mb-0" id="id-qq">-</h3></div></div>
+        </div>
+        <div class="col-md-6">
+          <div class="card"><div class="card-header py-2 small">Gallery Size</div><div class="card-body"><h3 class="mb-0" id="id-gs">-</h3></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header">Response</div>
+      <div class="card-body"><pre class="result-box mb-0" id="r-identify"><span class="text-secondary">Result will appear here</span></pre></div>
+    </div>
+  </div>
+
+  <!-- ENROLL -->
+  <div class="page" id="p-enroll">
+    <h4 class="mb-4"><i class="bi bi-person-plus text-success me-2"></i>Enroll</h4>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">Photo</div>
+          <div class="card-body">
+            <div class="drop-zone" id="dz-en" onclick="document.getElementById('fe').click()">
+              <i class="bi bi-cloud-upload fs-3 text-secondary"></i>
+              <p class="mb-0 mt-1 small text-secondary">Click or drag</p>
+              <img class="preview d-none" id="pv-en">
+              <button class="clear-btn" onclick="event.stopPropagation();clearImg('fe','pv-en','dz-en')">&times;</button>
+            </div>
+            <input type="file" accept="image/*" class="d-none" id="fe" onchange="preview(this,'pv-en','dz-en')">
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">Details</div>
+          <div class="card-body">
+            <label class="small text-secondary">External ID *</label>
+            <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary mb-2" id="en-eid" placeholder="e.g. user_001" onkeydown="if(event.key==='Enter')exec('enroll')">
+            <label class="small text-secondary">Display Name</label>
+            <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary mb-2" id="en-name" placeholder="Alice" onkeydown="if(event.key==='Enter')exec('enroll')">
+            <label class="small text-secondary">Gallery</label>
+            <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary" id="en-gal" value="default">
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-success mt-3 px-4" onclick="exec('enroll')" id="btn-enroll"><i class="bi bi-person-plus me-1"></i>Enroll</button>
+    <div class="card mt-3">
+      <div class="card-header">Response</div>
+      <div class="card-body"><pre class="result-box mb-0" id="r-enroll"><span class="text-secondary">Result will appear here</span></pre></div>
+    </div>
+  </div>
+
+  <!-- EMBED -->
+  <div class="page" id="p-embed">
+    <h4 class="mb-4"><i class="bi bi-card-image text-secondary me-2"></i>Quality Check</h4>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">Image</div>
+          <div class="card-body">
+            <div class="drop-zone" id="dz-em" onclick="document.getElementById('femb').click()">
+              <i class="bi bi-cloud-upload fs-3 text-secondary"></i>
+              <p class="mb-0 mt-1 small text-secondary">Click or drag</p>
+              <img class="preview d-none" id="pv-em">
+              <button class="clear-btn" onclick="event.stopPropagation();clearImg('femb','pv-em','dz-em')">&times;</button>
+            </div>
+            <input type="file" accept="image/*" class="d-none" id="femb" onchange="preview(this,'pv-em','dz-em')">
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-secondary mt-3 px-4" onclick="exec('embed')" id="btn-embed"><i class="bi bi-check-circle me-1"></i>Check</button>
+    <div id="viz-embed" style="display:none">
+      <div class="row g-3 mt-2">
+        <div class="col-4 col-md-2"><div class="card text-center p-2"><small class="text-secondary">Quality</small><strong id="em-q">-</strong></div></div>
+        <div class="col-4 col-md-2"><div class="card text-center p-2"><small class="text-secondary">Det Score</small><strong id="em-d">-</strong></div></div>
+        <div class="col-4 col-md-2"><div class="card text-center p-2"><small class="text-secondary">Yaw</small><strong id="em-y">-</strong></div></div>
+        <div class="col-4 col-md-2"><div class="card text-center p-2"><small class="text-secondary">Blur</small><strong id="em-b">-</strong></div></div>
+        <div class="col-4 col-md-2"><div class="card text-center p-2"><small class="text-secondary">Faces</small><strong id="em-f">-</strong></div></div>
+        <div class="col-4 col-md-2"><div class="card text-center p-2"><small class="text-secondary">Status</small><strong id="em-ok">-</strong></div></div>
+      </div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header">Response</div>
+      <div class="card-body"><pre class="result-box mb-0" id="r-embed"><span class="text-secondary">Result will appear here</span></pre></div>
+    </div>
+  </div>
+
+  <!-- IDENTITIES -->
+  <div class="page" id="p-identities">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h4 class="mb-0"><i class="bi bi-list-ul text-warning me-2"></i>Identities</h4>
+    </div>
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Gallery: <span id="id-gal-name">default</span></span>
+        <span class="badge bg-secondary" id="id-count">0</span>
+      </div>
+      <div id="id-list"><div class="text-center text-secondary py-4">Loading...</div></div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header">Delete Identity</div>
+      <div class="card-body">
+        <div class="input-group">
+          <input type="text" class="form-control bg-dark text-white border-secondary" id="del-eid" placeholder="external_id" onkeydown="if(event.key==='Enter')exec('delete')">
+          <button class="btn btn-danger" onclick="exec('delete')"><i class="bi bi-trash me-1"></i>Delete</button>
+        </div>
+      </div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header">Response</div>
+      <div class="card-body"><pre class="result-box mb-0" id="r-identities"><span class="text-secondary">Result will appear here</span></pre></div>
+    </div>
+  </div>
+
+  <!-- HEALTH -->
+  <div class="page" id="p-health">
+    <h4 class="mb-4"><i class="bi bi-heart-pulse text-danger me-2"></i>Health</h4>
+    <button class="btn btn-outline-primary mb-3" onclick="exec('health')"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+    <div class="card">
+      <div class="card-header">Server Status</div>
+      <div class="card-body"><pre class="result-box mb-0" id="r-health"><span class="text-secondary">Loading...</span></pre></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+
+<script>
+const API = window.location.origin;
+
+// Navigation
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar .nav-link').forEach(l => l.classList.remove('active'));
+  document.getElementById('p-' + page).classList.add('active');
+  const el = document.querySelector(`.sidebar .nav-link[data-p="${page}"]`);
+  if (el) el.classList.add('active');
+  if (page === 'identities') loadIdentities();
+  if (page === 'health') exec('health');
+  if (page === 'dashboard') loadDashboard();
+}
+
+document.querySelectorAll('.sidebar .nav-link').forEach(l => {
+  l.addEventListener('click', e => { e.preventDefault(); nav(l.dataset.p); });
+});
+
+// Image preview
+function preview(input, previewId, dropId) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const img = document.getElementById(previewId);
+    img.src = e.target.result; img.classList.remove('d-none');
+    document.getElementById(dropId).classList.add('has-image');
+  };
+  r.readAsDataURL(f);
+}
+
+function clearImg(inputId, previewId, dropId) {
+  document.getElementById(inputId).value = '';
+  const img = document.getElementById(previewId);
+  img.src = ''; img.classList.add('d-none');
+  document.getElementById(dropId).classList.remove('has-image');
+}
+
+// Drop zones
+document.querySelectorAll('.drop-zone').forEach(z => {
+  z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('dragover'); });
+  z.addEventListener('dragleave', () => z.classList.remove('dragover'));
+  z.addEventListener('drop', e => {
+    e.preventDefault(); z.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const inp = z.querySelector('input[type="file"]');
+    if (!inp) return;
+    const dt = new DataTransfer(); dt.items.add(file);
+    inp.files = dt.files; inp.dispatchEvent(new Event('change'));
+  });
+});
+
+// Toast
+function toast(msg, type = 'success') {
+  const c = document.querySelector('.toast-container');
+  const el = document.createElement('div');
+  el.className = `toast align-items-center text-bg-${type} border-0 show`;
+  el.innerHTML = `<div class="d-flex"><div class="toast-body">${msg}</div>
+    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// JSON highlight + copy
+function fmtJSON(obj) {
+  return JSON.stringify(obj, null, 2)
+    .replace(/"(\w+)":/g, '<span class="key">"$1"</span>:')
+    .replace(/"([^"]+)"/g, (m, g) => isNaN(g) ? '<span class="str">"' + g + '"</span>' : m)
+    .replace(/: (\d+\.?\d*)/g, ': <span class="num">$1</span>')
+    .replace(/: (true|false)/g, ': <span class="bool">$1</span>')
+    .replace(/: null/g, ': <span class="null">null</span>');
+}
+
+function showResult(id, data) {
+  const box = document.getElementById(id);
+  const html = fmtJSON(data);
+  box.innerHTML = html + '<button class="copy-btn" onclick="copyJSON(this)">Copy</button>';
+}
+
+function copyJSON(btn) {
+  const text = btn.parentElement.textContent.replace('Copy', '').trim();
+  navigator.clipboard.writeText(text).then(() => toast('Copied'));
+}
+
+// API call
+async function api(method, path, body) {
+  const opts = { method };
+  if (body instanceof FormData) opts.body = body;
+  const resp = await fetch(API + path, opts);
+  const data = await resp.json();
+  return { status: resp.status, data };
+}
+
+// Loading state
+function loading(id, on) {
+  const cards = document.querySelectorAll('#' + id + ' .card, #' + id + ' .spinner-card');
+  cards.forEach(c => c.classList.toggle('loading', on));
+}
+
+// Dashboard
+async function loadDashboard() {
+  try {
+    const { data } = await api('GET', '/health');
+    document.getElementById('s-id').textContent = data.identities ?? '-';
+    document.getElementById('s-faces').textContent = data.faces ?? '-';
+    document.getElementById('s-model').textContent = data.model ?? '-';
+    document.getElementById('s-cal').textContent = data.calibrated ? 'Yes' : 'No';
+    const badge = document.getElementById('status-badge');
+    badge.textContent = data.status === 'ok' ? 'Online' : 'Offline';
+    badge.className = 'badge ' + (data.status === 'ok' ? 'bg-success' : 'bg-danger');
+  } catch (e) { toast('Dashboard error: ' + e.message, 'danger'); }
+}
+
+// Dispatch
+async function exec(action) {
+  const btn = document.getElementById('btn-' + action);
+  if (btn) btn.disabled = true;
+
+  try {
+    if (action === 'health') await doHealth();
+    else if (action === 'verify') await doVerify();
+    else if (action === 'identify') await doIdentify();
+    else if (action === 'enroll') await doEnroll();
+    else if (action === 'embed') await doEmbed();
+    else if (action === 'delete') await doDelete();
+  } catch (e) { toast(e.message, 'danger'); }
+
+  if (btn) btn.disabled = false;
+}
+
+// Health
+async function doHealth() {
+  const { status, data } = await api('GET', '/health');
+  showResult('r-health', { status_code: status, ...data });
+}
+
+// Verify
+async function doVerify() {
+  const fa = document.getElementById('fv-a').files[0];
+  const fb = document.getElementById('fv-b').files[0];
+  if (!fa || !fb) { toast('Select both images', 'warning'); return; }
+  const fd = new FormData();
+  fd.append('image_a', fa); fd.append('image_b', fb);
+
+  const { status, data } = await api('POST', '/v1/verify', fd);
+  showResult('r-verify', { status_code: status, ...data });
+  updateVerifyViz(data);
+  toast(data.ok ? 'Verify done' : data.reason || 'Error', data.ok ? 'success' : 'warning');
+}
+
+function updateVerifyViz(data) {
+  const viz = document.getElementById('viz-verify');
+  if (!data.ok || data.match === undefined) { viz.style.display = 'none'; return; }
+  viz.style.display = '';
+  const score = data.score ?? 0, prob = data.probability ?? 0, th = data.threshold ?? 0.45;
+  const match = data.match;
+  const deg = Math.max(0, Math.min(180, ((score + 1) / 2) * 180));
+  const color = match ? '#22c55e' : score > th * 0.8 ? '#f59e0b' : '#ef4444';
+  document.getElementById('g-v').style.setProperty('--gauge-c', color);
+  document.getElementById('g-v').style.background = `conic-gradient(${color} ${deg}deg, #1e293b ${deg}deg)`;
+  document.getElementById('gl-v').textContent = score.toFixed(4);
+  document.getElementById('gl-v').style.color = color;
+  const badge = document.getElementById('badge-v');
+  badge.textContent = match ? 'MATCH' : 'NO MATCH';
+  badge.className = 'badge fs-6 px-3 py-2 ' + (match ? 'bg-success' : 'bg-danger');
+  document.getElementById('vp-text').textContent = (prob * 100).toFixed(1) + '%';
+  document.getElementById('vp-bar').style.width = (prob * 100) + '%';
+  document.getElementById('vp-bar').className = 'bar-fill ' + (match ? 'bg-success' : 'bg-danger');
+  document.getElementById('vt-text').textContent = th.toFixed(4);
+  const setQ = (id, val, barId, color) => {
+    document.getElementById(id).textContent = (val ?? 0).toFixed(2);
+    document.getElementById(barId).style.width = ((val ?? 0) * 100) + '%';
+  };
+  setQ('vqa', data.quality_a, 'vqa-bar');
+  setQ('vqb', data.quality_b, 'vqb-bar');
+}
+
+// Identify
+async function doIdentify() {
+  const file = document.getElementById('fi').files[0];
+  if (!file) { toast('Select an image', 'warning'); return; }
+  const fd = new FormData();
+  fd.append('image', file);
+  fd.append('top_k', document.getElementById('id-topk').value);
+  fd.append('gallery_name', document.getElementById('id-gal').value);
+
+  const { status, data } = await api('POST', '/v1/identify', fd);
+  showResult('r-identify', { status_code: status, ...data });
+  updateIdentifyViz(data);
+  toast(data.ok ? 'Identify done' : data.reason || 'Error', data.ok ? 'success' : 'warning');
+}
+
+function updateIdentifyViz(data) {
+  const viz = document.getElementById('viz-identify');
+  if (!data.ok || !data.candidates) { viz.style.display = 'none'; return; }
+  viz.style.display = '';
+  const badge = document.getElementById('badge-id');
+  badge.textContent = data.decision || 'NO_MATCH';
+  const colors = { MATCH: 'bg-success', AMBIGUOUS: 'bg-warning text-dark', NO_MATCH: 'bg-danger' };
+  badge.className = 'badge fs-6 px-3 py-2 ' + (colors[data.decision] || 'bg-secondary');
+  document.getElementById('id-qq').textContent = (data.query_quality ?? 0).toFixed(2);
+  document.getElementById('id-gs').textContent = data.gallery_size ?? 0;
+
+  const container = document.getElementById('id-candidates');
+  if (!data.candidates.length) {
+    container.innerHTML = '<div class="text-center text-secondary py-3">No candidates</div>';
+    return;
+  }
+  const max = Math.max(...data.candidates.map(c => c.score), 0.01);
+  container.innerHTML = data.candidates.map((c, i) => {
+    const pct = Math.max(0, (c.score / max) * 100);
+    return `<div class="candidate-row d-flex align-items-center">
+      <span class="badge bg-secondary me-2" style="width:22px">${i+1}</span>
+      <div class="flex-grow-1">
+        <div class="d-flex justify-content-between small">
+          <span>${c.external_id}${c.display_name ? ' <span class="text-secondary">('+c.display_name+')</span>' : ''}</span>
+          <span class="fw-bold">${c.score.toFixed(2)}</span>
+        </div>
+        <div class="bar mt-1"><div class="bar-fill" style="width:${pct}%;background:${i===0?'#3b82f6':'#475569'}"></div></div>
+        <div class="d-flex justify-content-between text-xs text-secondary mt-1">
+          <span>raw: ${c.raw_score.toFixed(4)}</span>
+          <span>prob: ${(c.probability * 100).toFixed(1)}%</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Enroll
+async function doEnroll() {
+  const file = document.getElementById('fe').files[0];
+  const eid = document.getElementById('en-eid').value.trim();
+  if (!file) { toast('Select an image', 'warning'); return; }
+  if (!eid) { toast('External ID required', 'warning'); return; }
+  const fd = new FormData();
+  fd.append('image', file);
+  fd.append('external_id', eid);
+  fd.append('display_name', document.getElementById('en-name').value.trim());
+  fd.append('gallery_name', document.getElementById('en-gal').value);
+
+  const { status, data } = await api('POST', '/v1/enroll', fd);
+  showResult('r-enroll', { status_code: status, ...data });
+  toast(data.ok ? 'Enrolled: ' + eid : data.reason || 'Error', data.ok ? 'success' : 'warning');
+}
+
+// Embed
+async function doEmbed() {
+  const file = document.getElementById('femb').files[0];
+  if (!file) { toast('Select an image', 'warning'); return; }
+  const fd = new FormData(); fd.append('image', file);
+
+  const { status, data } = await api('POST', '/v1/embed', fd);
+  showResult('r-embed', { status_code: status, ...data });
+
+  const viz = document.getElementById('viz-embed');
+  if (data.ok) {
+    viz.style.display = '';
+    document.getElementById('em-q').textContent = (data.quality ?? 0).toFixed(2);
+    document.getElementById('em-d').textContent = (data.det_score ?? 0).toFixed(2);
+    document.getElementById('em-y').textContent = (data.yaw_ratio ?? 0).toFixed(2);
+    document.getElementById('em-b').textContent = (data.blur_variance ?? 0).toFixed(1);
+    document.getElementById('em-f').textContent = data.faces_found ?? 0;
+    document.getElementById('em-ok').textContent = 'PASS';
+    document.getElementById('em-ok').style.color = '#22c55e';
+  } else {
+    viz.style.display = '';
+    document.getElementById('em-q').textContent = (data.quality ?? 0).toFixed(2);
+    document.getElementById('em-d').textContent = '-';
+    document.getElementById('em-y').textContent = '-';
+    document.getElementById('em-b').textContent = '-';
+    document.getElementById('em-f').textContent = '-';
+    document.getElementById('em-ok').textContent = data.reason || 'FAIL';
+    document.getElementById('em-ok').style.color = '#ef4444';
+  }
+}
+
+// Identities
+async function loadIdentities() {
+  try {
+    const { data } = await api('GET', '/v1/identities');
+    document.getElementById('id-count').textContent = data.count ?? 0;
+    const list = document.getElementById('id-list');
+    if (!data.identities || data.identities.length === 0) {
+      list.innerHTML = '<div class="text-center text-secondary py-4">No identities enrolled</div>';
+      return;
+    }
+    list.innerHTML = data.identities.map(i =>
+      `<div class="identity-row d-flex justify-content-between align-items-center px-3 py-2" style="border-bottom:1px solid rgba(255,255,255,0.04)">
+        <div><strong>${i.external_id}</strong>${i.display_name ? ' <span class="text-secondary small">('+i.display_name+')</span>' : ''}</div>
+        <span class="badge bg-secondary">${i.face_count} face${i.face_count > 1 ? 's' : ''}</span>
+      </div>`
+    ).join('');
+  } catch (e) { toast('Identities error: ' + e.message, 'danger'); }
+}
+
+// Delete
+async function doDelete() {
+  const eid = document.getElementById('del-eid').value.trim();
+  if (!eid) { toast('Enter external_id to delete', 'warning'); return; }
+  const resp = await fetch(`${API}/v1/identities/${encodeURIComponent(eid)}`, { method: 'DELETE' });
+  const data = await resp.json();
+  showResult('r-identities', { status_code: resp.status, ...data });
+  if (resp.ok) { toast('Deleted: ' + eid, 'success'); loadIdentities(); }
+  else toast('Error: ' + (data.reason || 'unknown'), 'danger');
+}
+
+// Init
+loadDashboard();
+</script>
+</body>
+</html>

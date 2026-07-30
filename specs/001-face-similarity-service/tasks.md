@@ -32,36 +32,36 @@ description: "Implementation tasks for face similarity service"
 
 **Purpose**: Project initialization, config files, CI/CD, containers
 
-- [ ] T001 Create directory structure: `doppel/`, `scripts/`, `tests/`,
+- [X] T001 Create directory structure: `doppel/`, `scripts/`, `tests/`,
       `data/`, `docs/`, `examples/`, `.github/workflows/`,
       `.github/ISSUE_TEMPLATE/`
-- [ ] T002 [P] Create `requirements.txt` with pinned versions (fastapi,
+- [X] T002 [P] Create `requirements.txt` with pinned versions (fastapi,
       uvicorn, insightface, onnxruntime, opencv-python-headless, numpy,
       scikit-learn, pytest, httpx, ruff, mypy, pre-commit, pytest-cov)
-- [ ] T003 [P] Create `.gitignore` (Python + OS patterns,
+- [X] T003 [P] Create `.gitignore` (Python + OS patterns,
       `data/*.db` `data/*.npy` `data/*.json` `tests/fixtures/`)
-- [ ] T004 [P] Create `pyproject.toml` with project metadata, ruff config,
+- [X] T004 [P] Create `pyproject.toml` with project metadata, ruff config,
       mypy config, pytest config
-- [ ] T005 [P] Create `.editorconfig` (UTF-8, LF, indent 4/2)
-- [ ] T006 [P] Create `.pre-commit-config.yaml` (ruff, trailing-whitespace,
+- [X] T005 [P] Create `.editorconfig` (UTF-8, LF, indent 4/2)
+- [X] T006 [P] Create `.pre-commit-config.yaml` (ruff, trailing-whitespace,
       end-of-file-fixer, check-yaml, check-added-large-files,
       check-merge-conflict, detect-private-key)
-- [ ] T007 [P] Create `Makefile` (install, dev, lint, format, typecheck,
+- [X] T007 [P] Create `Makefile` (install, dev, lint, format, typecheck,
       test, check, run, cohort, calibrate, eval, clean)
-- [ ] T008 [P] Create `Dockerfile` (python:3.11-slim, apt deps, pip
+- [X] T008 [P] Create `Dockerfile` (python:3.11-slim, apt deps, pip
       install, non-root user, healthcheck)
-- [ ] T009 [P] Create `docker-compose.yml` (service + models volume)
-- [ ] T010 [P] Create `.dockerignore`
-- [ ] T011 [P] Create `.github/workflows/ci.yml` (lint + test 3.11/3.12,
+- [X] T009 [P] Create `docker-compose.yml` (service + models volume)
+- [X] T010 [P] Create `.dockerignore`
+- [X] T011 [P] Create `.github/workflows/ci.yml` (lint + test 3.11/3.12,
       cache insightface models)
-- [ ] T012 [P] Create `.github/dependabot.yml` (pip + github-actions,
+- [X] T012 [P] Create `.github/dependabot.yml` (pip + github-actions,
       monthly)
-- [ ] T013 [P] Create `.github/PULL_REQUEST_TEMPLATE.md`
-- [ ] T014 [P] Create `.github/ISSUE_TEMPLATE/bug_report.yml`
-- [ ] T015 [P] Create `.github/ISSUE_TEMPLATE/feature_request.yml`
-- [ ] T016 [P] Create `.github/ISSUE_TEMPLATE/config.yml`
-- [ ] T017 [P] Create `LICENSE` (Apache 2.0, full text)
-- [ ] T018 [P] Create `data/.gitkeep`
+- [X] T013 [P] Create `.github/PULL_REQUEST_TEMPLATE.md`
+- [X] T014 [P] Create `.github/ISSUE_TEMPLATE/bug_report.yml`
+- [X] T015 [P] Create `.github/ISSUE_TEMPLATE/feature_request.yml`
+- [X] T016 [P] Create `.github/ISSUE_TEMPLATE/config.yml`
+- [X] T017 [P] Create `LICENSE` (Apache 2.0, full text)
+- [X] T018 [P] Create `data/.gitkeep`
 
 ---
 
@@ -71,26 +71,26 @@ description: "Implementation tasks for face similarity service"
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T019 Create `doppel/__init__.py` (empty)
-- [ ] T020 Create `doppel/config.py` — all constants (model paths, quality
+- [X] T019 Create `doppel/__init__.py` (empty)
+- [X] T020 Create `doppel/config.py` — all constants (model paths, quality
       thresholds, decision thresholds, AS-norm params, API limits,
       calibration fallbacks)
-- [ ] T021 Create `doppel/quality.py` — 4 functions:
+- [X] T021 Create `doppel/quality.py` — 4 functions:
       `compute_yaw_ratio(kps)`, `compute_blur_variance(aligned_bgr)`,
       `compute_quality(...)`, `check_quality_gate(...)` returning
       `(bool, reason)`
-- [ ] T022 Create `doppel/engine.py` — singleton model loader
+- [X] T022 Create `doppel/engine.py` — singleton model loader
       (`get_models()` with double-checked locking), `decode_image()`,
       `extract_face()` with flip TTA, quality gate call
-- [ ] T023 Create `doppel/database.py` — SQLite schema (`identities`,
+- [X] T023 Create `doppel/database.py` — SQLite schema (`identities`,
       `faces` tables + indexes), connection factory. Embedding stored as
       `float32.tobytes()` BLOB
-- [ ] T024 Create `doppel/gallery.py` — `GalleryIndex` class with
+- [X] T024 Create `doppel/gallery.py` — `GalleryIndex` class with
       `matrix`, `face_ids`, `identity_ids`, `identity_meta`,
       `cohort_mu/sd`. Methods: `rebuild()`, `_recompute_cohort_stats()`,
       `add_identity()`, `add_face()`, `delete_identity()`, `size()`.
       Thread-safe with RLock
-- [ ] T025 Create `doppel/scoring.py` — `cosine()`, `platt_probability()`,
+- [X] T025 Create `doppel/scoring.py` — `cosine()`, `platt_probability()`,
       `verify()`, `identify()` with AS-norm, per-identity max pooling,
       three-state decision (MATCH/AMBIGUOUS/NO_MATCH)
 
@@ -109,28 +109,28 @@ HTTP 422.
 
 ### Tests for User Story 1
 
-- [ ] T026 [P] [US1] Write `tests/test_engine.py` — 6 tests:
+- [X] T026 [P] [US1] Write `tests/test_engine.py` — 6 tests:
       `test_decode_valid_image`, `test_decode_invalid_bytes`,
       `test_yaw_ratio_frontal`, `test_yaw_ratio_profile`,
       `test_embedding_is_normalized`, `test_same_image_scores_one`
-- [ ] T027 [P] [US1] Write `tests/test_scoring.py` — verify-part: 3 tests:
+- [X] T027 [P] [US1] Write `tests/test_scoring.py` — verify-part: 3 tests:
       `test_cosine_identical`, `test_cosine_orthogonal`,
       `test_platt_monotonic`
 
 ### Implementation for User Story 1
 
-- [ ] T028 [US1] Create `doppel/schemas.py` — Pydantic models for
+- [X] T028 [US1] Create `doppel/schemas.py` — Pydantic models for
       `/v1/embed` and `/v1/verify` request/response. Unified error schema
       (`{"ok": false, "reason": ..., "detail": ...}`)
-- [ ] T029 [US1] Create `doppel/main.py` — FastAPI app with lifespan
+- [X] T029 [US1] Create `doppel/main.py` — FastAPI app with lifespan
       (DB init, model preload, cohort/calibration load, GalleryIndex
       rebuild). Add `/v1/embed` and `/v1/verify` endpoints. Register
       `GALLERIES` dict for gallery management
-- [ ] T030 [P] [US1] Write `tests/test_api.py` — verify-part: 3 tests:
+- [X] T030 [P] [US1] Write `tests/test_api.py` — verify-part: 3 tests:
       `test_health`, `test_verify_same_person`,
       `test_verify_different_person`. Write `tests/conftest.py` with
       TestClient fixture
-- [ ] T031 [US1] Write `tests/conftest.py` — pytest fixtures:
+- [X] T031 [US1] Write `tests/conftest.py` — pytest fixtures:
       TestClient, sample image paths (skip if fixtures absent)
 
 **Checkpoint**: At this point, User Story 1 works independently.
@@ -148,17 +148,17 @@ HTTP 422.
 
 ### Tests for User Story 2
 
-- [ ] T032 [P] [US2] Write `tests/test_scoring.py` — identify-part:
-      3 tests: `test_identify_empty_gallery`,
-      `test_identify_ambiguous`, `test_asnorm_without_cohort`
+- [X] T032 [P] [US2] Write `tests/test_scoring.py` — identify-part:
+       3 tests: `test_identify_empty_gallery`,
+       `test_identify_ambiguous`, `test_asnorm_without_cohort`
 
 ### Implementation for User Story 2
 
-- [ ] T033 [US2] Add identify request/response schemas to
-      `doppel/schemas.py`
-- [ ] T034 [US2] Add `/v1/identify` endpoint to `doppel/main.py`
-- [ ] T035 [P] [US2] Write `tests/test_api.py` — identify-part:
-      `test_enroll_then_identify`, `test_identify_unknown_person`
+- [X] T033 [US2] Add identify request/response schemas to
+       `doppel/schemas.py`
+- [X] T034 [US2] Add `/v1/identify` endpoint to `doppel/main.py`
+- [X] T035 [P] [US2] Write `tests/test_api.py` — identify-part:
+       `test_enroll_then_identify`, `test_identify_unknown_person`
 
 **Checkpoint**: Both 1:1 and 1:N modes functional. System answers both
 core questions.
@@ -174,11 +174,11 @@ Re-enroll same external_id → adds face, no duplicate. Bad photo → 422.
 
 ### Implementation for User Story 3
 
-- [ ] T036 [P] [US3] Add enroll request/response schemas to
-      `doppel/schemas.py`
-- [ ] T037 [US3] Add `/v1/enroll` endpoint to `doppel/main.py` (HTTP 201
-      on success, idempotent on external_id)
-- [ ] T038 [P] [US3] Write `tests/test_api.py` — enroll test
+- [X] T036 [P] [US3] Add enroll request/response schemas to
+       `doppel/schemas.py`
+- [X] T037 [US3] Add `/v1/enroll` endpoint to `doppel/main.py` (HTTP 201
+       on success, idempotent on external_id)
+- [X] T038 [P] [US3] Write `tests/test_api.py` — enroll test
 
 **Checkpoint**: Full enrollment flow working. Gallery grows with each
 enroll.
@@ -194,12 +194,12 @@ identity gone. Health endpoint returns system status.
 
 ### Implementation for User Story 4
 
-- [ ] T039 [P] [US4] Add identity list and delete schemas to
-      `doppel/schemas.py`
-- [ ] T040 [US4] Add `DELETE /v1/identities/{external_id}` and
-      `GET /v1/identities` to `doppel/main.py`
-- [ ] T041 [P] [US4] Write `tests/test_api.py` — delete:
-      `test_delete_identity`
+- [X] T039 [P] [US4] Add identity list and delete schemas to
+       `doppel/schemas.py`
+- [X] T040 [US4] Add `DELETE /v1/identities/{external_id}` and
+       `GET /v1/identities` to `doppel/main.py`
+- [X] T041 [P] [US4] Write `tests/test_api.py` — delete:
+       `test_delete_identity`
 
 **Checkpoint**: Full CRUD. Gallery manageable via API.
 
@@ -214,14 +214,14 @@ produces valid JSON. `evaluate.py` prints metrics.
 
 ### Implementation for User Story 5
 
-- [ ] T042 [P] [US5] Create `scripts/build_cohort.py` — scan dir for
+- [X] T042 [P] [US5] Create `scripts/build_cohort.py` — scan dir for
       images, extract embeddings, save as `cohort.npy`. Progress every
       100 images. Min 500 images warning
-- [ ] T043 [P] [US5] Create `scripts/calibrate.py` — generate positive
+- [X] T043 [P] [US5] Create `scripts/calibrate.py` — generate positive
       (same person) + negative (different) pairs, Platt scaling via
       LogisticRegression, threshold at target FAR, output
       `calibration.json`. Seed 42
-- [ ] T044 [P] [US5] Create `scripts/evaluate.py` — TAR@FAR for verify
+- [X] T044 [P] [US5] Create `scripts/evaluate.py` — TAR@FAR for verify
       mode, Rank-1 + FNIR@FPIR for identify mode (open-set protocol).
       Seed 42
 
@@ -234,23 +234,23 @@ thresholds replaceable.
 
 **Purpose**: Documentation, examples, meta-files
 
-- [ ] T045 [P] Create `README.md` per DOPPEL-GITHUB-SPEC Section 6: 13
+- [X] T045 [P] Create `README.md` per DOPPEL-GITHUB-SPEC Section 6: 13
       sections (title+badges, what/doesnt, demo, quickstart, how-it-works,
       design-notes, api-ref, calibration, evaluation, limitations,
       development, license)
-- [ ] T046 [P] Create `docs/ARCHITECTURE.md` — module responsibilities,
+- [X] T046 [P] Create `docs/ARCHITECTURE.md` — module responsibilities,
       data flow, GalleryIndex memory model, rebuild cost
-- [ ] T047 [P] Create `docs/EVALUATION.md` — metric definitions (TAR@FAR,
+- [X] T047 [P] Create `docs/EVALUATION.md` — metric definitions (TAR@FAR,
       EER, Rank-1, FNIR@FPIR), open-set protocol, reading eval output
-- [ ] T048 [P] Create `docs/API.md` — full 7-endpoint reference with
+- [X] T048 [P] Create `docs/API.md` — full 7-endpoint reference with
       form fields, responses, error codes table
-- [ ] T049 [P] Create `examples/curl_examples.sh` — 7 working curl
+- [X] T049 [P] Create `examples/curl_examples.sh` — 7 working curl
       commands with comments
-- [ ] T050 [P] Create `CHANGELOG.md` — Keep a Changelog format,
+- [X] T050 [P] Create `CHANGELOG.md` — Keep a Changelog format,
       v0.1.0 initial release
-- [ ] T051 [P] Create `SECURITY.md` — vulnerability reporting, scope,
+- [X] T051 [P] Create `SECURITY.md` — vulnerability reporting, scope,
       biometric data handling policy
-- [ ] T052 [P] Create `CONTRIBUTING.md` — setup, branch naming, commit
+- [X] T052 [P] Create `CONTRIBUTING.md` — setup, branch naming, commit
       format, PR rules, accuracy gate requirement
 
 ---
