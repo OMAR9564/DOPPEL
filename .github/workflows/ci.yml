@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Cache insightface models
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         with:
           path: ~/.insightface
           key: insightface-${{ runner.os }}
